@@ -1,0 +1,36 @@
+name: Remontar pacote
+# Remonta um ZIP de versão a partir do ZIP da versão anterior e da diferença. Só grava se o SHA-256 bater.
+on:
+  workflow_dispatch:
+    inputs:
+      velho_tag: { required: true }
+      velho: { required: true }
+      novo_tag: { required: true }
+      novo: { required: true }
+      sha256: { required: true }
+      transporte: { required: true }
+permissions:
+  contents: write
+jobs:
+  remontar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VELHO_TAG: ${{ inputs.velho_tag }}
+      VELHO: ${{ inputs.velho }}
+      NOVO_TAG: ${{ inputs.novo_tag }}
+      NOVO: ${{ inputs.novo }}
+      SHA: ${{ inputs.sha256 }}
+      TRANSPORTE: ${{ inputs.transporte }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          mkdir v r
+          gh release download "$VELHO_TAG" -p "$VELHO" -D v & a=$!
+          gh release download "$TRANSPORTE" -p "$NOVO.remendo" -D r & b=$!
+          wait $a; wait $b
+          python3 ferramentas/remendo.py aplica "v/$VELHO" "r/$NOVO.remendo" "$NOVO"
+          echo "$SHA  $NOVO" | sha256sum -c
+          gh release upload "$NOVO_TAG" "$NOVO" --clobber
